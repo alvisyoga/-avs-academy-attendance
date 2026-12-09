@@ -6,3 +6,438 @@
 @media(max-width:900px){.top-actions{margin-left:auto}.top-actions .top-date{display:none}}
 @media(max-width:560px){.top-actions{gap:5px}.top-actions .secondary{font-size:10px;padding:8px}.export-actions{flex-wrap:wrap}.export-actions button{font-size:10px;padding:8px}.compact{grid-template-columns:repeat(2,1fr)}.inline-form select{width:100%;flex:1}.modal-card{padding:17px}}
 @media print{.sidebar,.topbar,.notice-banner,footer,.export-actions,.filters button{display:none!important}.main{margin:0;padding:0}.panel{box-shadow:none;border:0}.app-shell{background:#fff}}
+/* =========================================
+   AVS VAMS — MODERN NAVY & ELECTRIC BLUE
+   Visual Redesign
+========================================= */
+
+:root {
+  --avs-navy: #0b1530;
+  --avs-navy-soft: #142344;
+  --avs-blue: #1677ff;
+  --avs-blue-dark: #075bd3;
+  --avs-blue-light: #eaf2ff;
+  --avs-bg: #f4f7fc;
+  --avs-white: #ffffff;
+  --avs-text: #17243b;
+  --avs-muted: #71819b;
+  --avs-border: #e3eaf4;
+  --avs-shadow: 0 8px 28px rgba(15, 39, 78, .07);
+}
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: var(--avs-text);
+  background: var(--avs-bg);
+}
+
+body {
+  background: var(--avs-bg);
+}
+
+/* SIDEBAR */
+.sidebar {
+  background: linear-gradient(180deg, #0b1530 0%, #122448 100%);
+  color: #f3f7ff;
+  box-shadow: 5px 0 25px rgba(9, 24, 52, .08);
+}
+
+.brand {
+  padding-bottom: 30px;
+}
+
+.brand b {
+  color: #ffffff;
+  letter-spacing: .3px;
+}
+
+.brand b span {
+  color: #5ba0ff;
+}
+
+.brand small {
+  color: #9aaccb;
+}
+
+.brand-mark {
+  background: linear-gradient(145deg, #1677ff, #0755c7);
+  color: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 5px 15px rgba(22, 119, 255, .25);
+}
+
+.role-pill {
+  background: #172b50;
+  border-color: #29436d;
+  color: #8dbaff;
+}
+
+.nav-item {
+  color: #b2c0d8;
+  transition: .2s ease;
+}
+
+.nav-item:hover {
+  background: #1b345d;
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.nav-item.active {
+  background: linear-gradient(100deg, #1677ff, #286fe0);
+  color: #ffffff;
+  box-shadow: 0 5px 16px rgba(22, 119, 255, .22);
+}
+
+.nav-item.active {
+  box-shadow: 0 5px 16px rgba(22, 119, 255, .22);
+}
+
+.user-mini {
+  border-color: #293b5d;
+}
+
+.avatar {
+  background: #24559a;
+  color: #ffffff;
+}
+
+.user-mini small {
+  color: #a6b8d5;
+}
+
+/* MAIN BACKGROUND */
+.main {
+  background: var(--avs-bg);
+}
+
+.topbar {
+  border-bottom-color: var(--avs-border);
+}
+
+.topbar h2 {
+  color: var(--avs-navy);
+}
+
+.eyebrow {
+  color: #6680a6;
+}
+
+/* WELCOME BANNER */
+.welcome {
+  background: linear-gradient(115deg, #0b1530 0%, #153b75 65%, #1677ff 130%);
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 12px 30px rgba(11, 35, 78, .13);
+}
+
+.welcome .eyebrow {
+  color: #80b7ff;
+}
+
+.welcome h1 {
+  color: #ffffff;
+}
+
+.welcome p {
+  color: #c6d7f1;
+}
+
+.welcome-icon {
+  background: rgba(255,255,255,.12);
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,.13);
+}
+
+/* STATISTICS */
+.stat-card {
+  border: 1px solid var(--avs-border);
+  border-radius: 16px;
+  box-shadow: var(--avs-shadow);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(15, 39, 78, .11);
+}
+
+.stat-icon,
+.class-icon {
+  background: var(--avs-blue-light);
+  color: var(--avs-blue);
+}
+
+.stat-card strong {
+  color: var(--avs-navy);
+}
+
+/* PANELS */
+.panel {
+  border: 1px solid var(--avs-border);
+  border-radius: 16px;
+  box-shadow: var(--avs-shadow);
+}
+
+.panel h3 {
+  color: var(--avs-navy);
+}
+
+.panel-head p {
+  color: var(--avs-muted);
+}
+
+/* CLASS CARDS */
+.class-card {
+  background: #ffffff;
+  border-color: var(--avs-border);
+  transition: .2s ease;
+}
+
+.class-card:hover,
+.class-card.chosen {
+  border-color: var(--avs-blue);
+  background: #f4f8ff;
+  box-shadow: 0 5px 16px rgba(22, 119, 255, .08);
+}
+
+.class-card b {
+  color: var(--avs-navy);
+}
+
+/* BUTTONS */
+.primary {
+  background: var(--avs-blue);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 119, 255, .17);
+  transition: .2s ease;
+}
+
+.primary:hover {
+  background: var(--avs-blue-dark);
+  transform: translateY(-1px);
+}
+
+.secondary {
+  background: #edf2fa;
+  color: #29466e;
+  transition: .2s ease;
+}
+
+.secondary:hover {
+  background: #dfeaff;
+  color: var(--avs-blue-dark);
+}
+
+.text-btn {
+  color: var(--avs-blue);
+}
+
+.text-btn.danger {
+  color: #d34c5b;
+}
+
+/* INPUTS */
+.inline-form input,
+.inline-form select,
+.filters input,
+.filters select,
+.login-card input,
+.modal-card input,
+.modal-card select {
+  border-color: #dce5f1;
+  background: #fbfcff;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.inline-form input:focus,
+.inline-form select:focus,
+.filters input:focus,
+.filters select:focus,
+.login-card input:focus,
+.modal-card input:focus,
+.modal-card select:focus {
+  border-color: var(--avs-blue);
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, .10);
+  outline: none;
+}
+
+/* TABLE */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th {
+  background: #edf3fc;
+  color: #526987;
+}
+
+td {
+  color: #354963;
+}
+
+td,
+th {
+  border-bottom-color: #e9eef6;
+}
+
+tr:hover td {
+  background: #f8faff;
+}
+
+/* ATTENDANCE */
+.attendance-tools {
+  border-bottom-color: var(--avs-border);
+}
+
+.attendance-tools b span {
+  color: var(--avs-blue);
+}
+
+.status-btn.selected.izin {
+  background: #e5f0ff;
+  border-color: #8dbaff;
+  color: #075bd3;
+}
+
+/* NOTICE */
+.notice-banner {
+  background: #eaf2ff;
+  color: #1456a8;
+}
+
+/* LOGIN PAGE */
+.login-wrap,
+.setup {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(22,119,255,.30), transparent 35%),
+    radial-gradient(circle at 85% 85%, rgba(45,105,210,.22), transparent 35%),
+    linear-gradient(135deg, #0b1530, #142d55 65%, #0b1530);
+}
+
+.login-card,
+.setup-card {
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 22px;
+  box-shadow: 0 25px 75px rgba(0,0,0,.28);
+}
+
+.login-card .brand-mark,
+.setup-card .brand-mark {
+  background: linear-gradient(145deg, #1677ff, #0755c7);
+  color: #ffffff;
+}
+
+.login-card h1,
+.setup-card h1 {
+  color: var(--avs-navy);
+}
+
+.login-card h1 span,
+.setup-card h1 span {
+  color: var(--avs-blue);
+}
+
+.login-card .eyebrow {
+  color: var(--avs-blue);
+}
+
+/* MODAL */
+.modal-backdrop {
+  backdrop-filter: blur(4px);
+}
+
+.modal-card {
+  border: 1px solid var(--avs-border);
+  box-shadow: 0 25px 80px rgba(7, 21, 42, .22);
+}
+
+/* ICON BUTTON */
+.icon-button {
+  background: var(--avs-blue-light);
+  color: #175bb2;
+}
+
+.icon-button:hover {
+  background: #d9e8ff;
+}
+
+/* FOOTER */
+footer {
+  color: #8292aa;
+}
+
+footer span {
+  color: var(--avs-blue);
+}
+
+/* MOBILE POLISH */
+@media(max-width: 900px) {
+  .sidebar {
+    box-shadow: 12px 0 35px rgba(0,0,0,.20);
+  }
+
+  .hamb {
+    color: var(--avs-navy);
+    font-size: 20px;
+  }
+}
+
+@media(max-width: 560px) {
+  .welcome {
+    border-radius: 14px;
+  }
+
+  .stat-card,
+  .panel {
+    border-radius: 13px;
+  }
+
+  .primary,
+  .secondary {
+    min-height: 38px;
+  }
+
+  .login-card {
+    border-radius: 18px;
+  }
+}
+
+/* SMOOTH INTERACTION */
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  transition:
+    background-color .2s ease,
+    color .2s ease,
+    border-color .2s ease,
+    transform .2s ease;
+}
+
+::selection {
+  background: #cfe2ff;
+  color: #0b1530;
+}
+/* AVS VAMS SIDEBAR LOGO */
+.sidebar .avs-logo {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 13px;
+}
+
+.sidebar .avs-logo-ball {
+  width: 27px !important;
+  height: 27px !important;
+}
+
+.sidebar .avs-logo-text {
+  font-size: 8px;
+  bottom: 2px;
+  right: 4px;
+}

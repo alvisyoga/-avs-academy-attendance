@@ -270,10 +270,16 @@ const reportSessions=sessions.filter(s=>
   b.percentage - a.percentage || b.hadir - a.hadir
 );
  function exportReport(){const rows=[['Tanggal','Kelas','Nama Siswa','Nomor Induk','Status'],...reportSessions.flatMap(s=>{const c=classes.find(x=>x.id===s.class_id);return reportRecords.filter(r=>r.session_id===s.id).map(r=>{const st=students.find(x=>x.id===r.student_id);return [s.training_date,c?.name||'',st?.full_name||'',st?.student_no||'',r.status]})})];download('rekap-kehadiran-avs.csv',rows)}
- if(!configured)return <div className="setup"><div className="setup-card"><div className="brand-mark"><Volleyball/></div><h1>AVS <span>ACADEMY</span></h1><h2>Attendance Management</h2><p>Konfigurasikan URL dan publishable key Supabase pada file .env.</p></div></div>;
+ if(!configured)return <div className="setup"><div className="setup-card"><div className="brand-mark avs-logo">
+  <Volleyball className="avs-logo-ball" />
+  <span className="avs-logo-text">AVS</span>
+</div><h1>AVS <span>ACADEMY</span></h1><h2>Attendance Management</h2><p>Konfigurasikan URL dan publishable key Supabase pada file .env.</p></div></div>;
  if(!profile)return <div className="login-wrap">
 <form className="login-card" onSubmit={login}>
-  <div className="brand-mark"><Volleyball/></div>
+  <div className="brand-mark avs-logo">
+  <Volleyball className="avs-logo-ball" />
+  <span className="avs-logo-text">AVS</span>
+</div>
   <div className="eyebrow">VOLLEYBALL ACADEMY</div>
   <h1>AVS <span>VAMS</span></h1>
   <p>Volleyball Academy Management System</p>
