@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, configured, Profile } from './lib';
-import { Activity, Users, CalendarDays, LayoutDashboard, LogOut, Plus, ShieldCheck, Volleyball, ClipboardList, BarChart3, Menu, X, RefreshCw, Pencil, Trash2, Download, Printer, UserCog, Wallet, ChevronRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Activity, Users, CalendarDays, LayoutDashboard, LogOut, Plus, ShieldCheck, Volleyball, ClipboardList, BarChart3, Menu, X, RefreshCw, Pencil, Trash2, Download, Printer, UserCog, Wallet, DollarSign, ChevronRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 type Klass={id:string;name:string;coach_id:string|null;coach_name?:string};
 type Student={id:string;student_no:string|null;full_name:string;class_id:string|null;status:'aktif'|'keluar'|'nonaktif'};
@@ -303,36 +303,84 @@ const reportSessions=sessions.filter(s=>
  return <div className="app-shell"><aside className={mobileOpen?'sidebar open':'sidebar'}><div className="brand"><div className="brand-mark"><Volleyball/></div><div><b>AVS <span>VAMS</span></b><small>VOLLEYBALL ACADEMY MANAGEMENT SYSTEM</small></div><button className="close-nav" onClick={()=>setMobileOpen(false)}><X/></button></div><div className="role-pill"><ShieldCheck size={15}/>{isManager?'MANAGER':'PELATIH'}</div><nav>{nav.map(([n,I]:any)=><button key={n} className={page===n?'nav-item active':'nav-item'} onClick={()=>{setPage(n);setMobileOpen(false)}}><I size={18}/>{n}</button>)}</nav><div className="side-bottom"><div className="user-mini"><div className="avatar">{profile.full_name?.[0]||'A'}</div><div><b>{profile.full_name}</b><small>{profile.role}</small></div></div><button className="nav-item logout" onClick={logout}><LogOut size={18}/>Keluar</button></div></aside>
  <main className="main"><header className="topbar"><button className="hamb" onClick={()=>setMobileOpen(true)}><Menu/></button><div><span className="eyebrow">ACADEMY MANAGEMENT</span><h2>{page}</h2></div><div className="top-actions"><button className="secondary" onClick={refresh} disabled={busy}><RefreshCw size={15}/>Muat ulang</button><div className="top-date"><CalendarDays size={17}/>{new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div></div></header>
  {notice&&<div className="notice-banner" onClick={()=>setNotice('')}>{notice}<b>×</b></div>}
- {page==='Dashboard'&&<>
-  <section className="welcome">
+ ```tsx
+{page==='Dashboard'&&<>
+  {/* WELCOME */}
+  <section className="welcome avs-dashboard-hero">
     <div>
-      <span className="eyebrow">ACADEMY OVERVIEW</span>
+      <span className="eyebrow">AVS VAMS • ACADEMY OVERVIEW</span>
       <h1>Selamat datang, {profile.full_name.split(' ')[0]}!</h1>
-    <p>Sistem informasi terintegrasi untuk pengelolaan siswa, pelatih, kelas, dan aktivitas akademi bola voli.</p>
+      <p>
+        Pantau perkembangan siswa, kehadiran, aktivitas latihan,
+        dan pembayaran akademi bola voli AVS.
+      </p>
+      <div className="avs-dashboard-status">
+        <span className="status-dot"></span>
+        Sistem Akademi Aktif
+      </div>
     </div>
     <div className="welcome-icon">
-      <Activity size={38}/>
+      <Volleyball size={48}/>
     </div>
   </section>
 
   {/* STATISTIK UTAMA */}
-  <div className="stat-grid">
-    <Stat icon={<Users/>} label="Siswa Aktif" value={activeStudents.length}/>
+  <div className="stat-grid avs-stat-grid">
+    <Stat icon={<Users/>} label="Siswa Aktif" value={students.filter(s=>s.status==='aktif').length}/>
     <Stat icon={<Volleyball/>} label="Jumlah Kelas" value={classes.length}/>
-    <Stat icon={<UserCog/>} label={isManager?'Pelatih':'Kelas Saya'} value={isManager?coaches.length:classes.length}/>
+    <Stat icon={<UserCog/>} label={isManager?'Jumlah Pelatih':'Kelas Saya'} value={isManager?coaches.length:classes.length}/>
     <Stat icon={<CalendarDays/>} label="Sesi Latihan" value={sessions.length}/>
   </div>
 
+  {/* STATUS SISWA */}
+  <section className="panel">
+    <div className="panel-head">
+      <div>
+        <h3>Status Siswa</h3>
+        <p>Ringkasan status seluruh siswa dalam kelas yang dapat diakses.</p>
+      </div>
+    </div>
+    <div className="stat-grid compact">
+      <Stat icon={<Users/>} label="Aktif" value={students.filter(s=>s.status==='aktif').length}/>
+      <Stat icon={<Users/>} label="Keluar" value={students.filter(s=>s.status==='keluar').length}/>
+      <Stat icon={<Users/>} label="Nonaktif" value={students.filter(s=>s.status==='nonaktif').length}/>
+    </div>
+  </section>
+
+  {/* RINGKASAN KEUANGAN */}
+  <section className="panel">
+    <div className="panel-head">
+      <div>
+        <h3>Ringkasan Pembayaran</h3>
+        <p>Rekap pembayaran siswa periode {paymentMonthLabel}.</p>
+      </div>
+      <button className="secondary" onClick={()=>setPage(isManager?'Manajemen Keuangan':'Pembayaran Siswa')}>
+        Kelola Pembayaran
+      </button>
+    </div>
+    <div className="stat-grid compact">
+      <Stat icon={<CheckCircle2/>} label="Lunas" value={payments.filter(p=>p.status==='lunas').length}/>
+      <Stat icon={<ClipboardList/>} label="Belum Lunas" value={payments.filter(p=>p.status==='belum_lunas').length}/>
+      <Stat
+        icon={<DollarSign/>}
+        label="Total Uang Diterima"
+        value={payments.filter(p=>p.status==='lunas').reduce((sum,p)=>sum+Number(p.amount||0),0)}
+      />
+    </div>
+  </section>
+
+  {/* PEMANTAUAN KEHADIRAN MANAGER */}
   {isManager&&<section className="panel">
     <div className="panel-head">
       <div>
         <h3>Pemantauan Kehadiran Seluruh Kelas</h3>
-        <p>Pantau kehadiran setiap kelas dan pelatih berdasarkan tanggal latihan.</p>
+        <p>Pantau kehadiran setiap kelas berdasarkan tanggal latihan.</p>
       </div>
       <label>Tanggal pemantauan
         <input type="date" value={dashboardDate} onChange={e=>setDashboardDate(e.target.value)}/>
       </label>
     </div>
+
     <div className="stat-grid compact">
       {statusList.map(st=>{
         const count=classes.reduce((sum,c)=>{
@@ -342,13 +390,24 @@ const reportSessions=sessions.filter(s=>
         return <Stat key={st} icon={<ClipboardList/>} label={st} value={count}/>;
       })}
     </div>
+
     <div className="attendance-tools">
       <b>Absensi kelas</b>
-      <strong>{classes.filter(c=>sessions.some(x=>x.class_id===c.id&&x.training_date===dashboardDate)).length} / {classes.length} kelas sudah mengisi</strong>
+      <strong>
+        {classes.filter(c=>sessions.some(x=>x.class_id===c.id&&x.training_date===dashboardDate)).length}
+        {' / '}{classes.length} kelas sudah mengisi
+      </strong>
     </div>
+
     <div className="table-wrap">
       <table>
-        <thead><tr><th>Nama Kelas</th><th>Pelatih</th><th>Total Siswa</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Persentase Hadir</th><th>Status Absensi</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Nama Kelas</th><th>Pelatih</th><th>Total Siswa</th>
+            <th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th>
+            <th>Persentase Hadir</th><th>Status Absensi</th>
+          </tr>
+        </thead>
         <tbody>
           {classes.map(c=>{
             const roster=students.filter(st=>st.class_id===c.id&&st.status==='aktif');
@@ -357,11 +416,21 @@ const reportSessions=sessions.filter(s=>
             const count=(status:RecordRow['status'])=>classRecords.filter(r=>r.status===status).length;
             const percentage=roster.length?(count('HADIR')/roster.length)*100:0;
             const complete=!!session&&classRecords.length>=roster.length;
+
             return <tr key={c.id}>
-              <td><b>{c.name}</b></td><td>{c.coach_name||'—'}</td><td>{roster.length}</td>
-              <td>{count('HADIR')}</td><td>{count('IZIN')}</td><td>{count('SAKIT')}</td><td>{count('ALPA')}</td>
+              <td><b>{c.name}</b></td>
+              <td>{c.coach_name||'—'}</td>
+              <td>{roster.length}</td>
+              <td>{count('HADIR')}</td>
+              <td>{count('IZIN')}</td>
+              <td>{count('SAKIT')}</td>
+              <td>{count('ALPA')}</td>
               <td><b>{session?percentage.toFixed(1)+'%':'—'}</b></td>
-              <td>{!session?<span className="tag red">BELUM ABSENSI</span>:complete?<span className="tag green">SUDAH ABSENSI</span>:<span className="tag red">BELUM LENGKAP</span>}</td>
+              <td>
+                {!session?<span className="tag red">BELUM ABSENSI</span>:
+                  complete?<span className="tag green">SUDAH ABSENSI</span>:
+                  <span className="tag red">BELUM LENGKAP</span>}
+              </td>
             </tr>;
           })}
         </tbody>
@@ -385,10 +454,7 @@ const reportSessions=sessions.filter(s=>
           key={st}
           icon={<ClipboardList/>}
           label={st}
-          value={allRecords.filter(r=>
-            r.status===st &&
-            sessions.some(s=>s.id===r.session_id)
-          ).length}
+          value={allRecords.filter(r=>r.status===st).length}
         />
       ))}
     </div>
@@ -397,19 +463,15 @@ const reportSessions=sessions.filter(s=>
       <b>Persentase Kehadiran</b>
       <strong>
         {(()=>{
-          const records=allRecords.filter(r=>
-            sessions.some(s=>s.id===r.session_id)
-          );
-          const hadir=records.filter(r=>r.status==='HADIR').length;
-          return records.length
-            ? `${((hadir/records.length)*100).toFixed(1)}%`
-            : '0%';
+          const total=allRecords.length;
+          const hadir=allRecords.filter(r=>r.status==='HADIR').length;
+          return total?((hadir/total)*100).toFixed(1)+'%':'0%';
         })()}
       </strong>
     </div>
   </section>
 
-  {/* PERFORMA SISWA */}
+  {/* TOP 5 KEHADIRAN SISWA */}
   <section className="panel">
     <div className="panel-head">
       <div>
@@ -417,53 +479,31 @@ const reportSessions=sessions.filter(s=>
         <p>Siswa dengan persentase kehadiran tertinggi.</p>
       </div>
       <button className="secondary" onClick={()=>setPage('Rekap Kehadiran')}>
-        Lihat rekap
+        Lihat Rekap
       </button>
     </div>
 
     <div className="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th>Peringkat</th>
-            <th>Nama Siswa</th>
-            <th>Kelas</th>
-            <th>Hadir</th>
-            <th>Total Catatan</th>
-            <th>Kehadiran</th>
-          </tr>
+          <tr><th>Peringkat</th><th>Nama Siswa</th><th>Kelas</th><th>Hadir</th><th>Total Catatan</th><th>Kehadiran</th></tr>
         </thead>
         <tbody>
-          {students
-            .filter(s=>s.status==='aktif')
-            .map(student=>{
-              const records=allRecords.filter(r=>
-                r.student_id===student.id &&
-                sessions.some(session=>session.id===r.session_id)
-              );
-              const total=records.length;
-              const hadir=records.filter(r=>r.status==='HADIR').length;
-
-              return {
-                ...student,
-                total,
-                hadir,
-                percentage:total?(hadir/total)*100:0
-              };
-            })
-            .filter(s=>s.total>0)
-            .sort((a,b)=>b.percentage-a.percentage || b.hadir-a.hadir)
-            .slice(0,5)
-            .map((s,i)=>(
-              <tr key={s.id}>
-                <td><b>#{i+1}</b></td>
-                <td>{s.full_name}</td>
-                <td>{classes.find(c=>c.id===s.class_id)?.name||'—'}</td>
-                <td>{s.hadir}</td>
-                <td>{s.total}</td>
-                <td><b>{s.percentage.toFixed(1)}%</b></td>
-              </tr>
-            ))}
+          {students.filter(s=>s.status==='aktif').map(student=>{
+            const records=allRecords.filter(r=>r.student_id===student.id);
+            const total=records.length;
+            const hadir=records.filter(r=>r.status==='HADIR').length;
+            return {...student,total,hadir,percentage:total?(hadir/total)*100:0};
+          }).filter(s=>s.total>0).sort((a,b)=>b.percentage-a.percentage||b.hadir-a.hadir).slice(0,5).map((s,i)=>(
+            <tr key={s.id}>
+              <td><b>#{i+1}</b></td>
+              <td>{s.full_name}</td>
+              <td>{classes.find(c=>c.id===s.class_id)?.name||'—'}</td>
+              <td>{s.hadir}</td>
+              <td>{s.total}</td>
+              <td><b>{s.percentage.toFixed(1)}%</b></td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -477,46 +517,32 @@ const reportSessions=sessions.filter(s=>
         <p>Pantau jumlah siswa dan tingkat kehadiran masing-masing kelas.</p>
       </div>
       <button className="secondary" onClick={()=>setPage('Kelas & Siswa')}>
-        Kelola kelas
+        Kelola Kelas
       </button>
     </div>
 
     <div className="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th>Nama Kelas</th>
-            <th>Pelatih</th>
-            <th>Siswa Aktif</th>
-            <th>Total Catatan</th>
-            <th>Kehadiran</th>
-          </tr>
+          <tr><th>Nama Kelas</th><th>Pelatih</th><th>Siswa Aktif</th><th>Total Catatan</th><th>Kehadiran</th></tr>
         </thead>
         <tbody>
           {classes.map(c=>{
             const classSessions=sessions.filter(s=>s.class_id===c.id);
-            const classRecords=allRecords.filter(r=>
-              classSessions.some(s=>s.id===r.session_id)
-            );
+            const classRecords=allRecords.filter(r=>classSessions.some(s=>s.id===r.session_id));
             const hadir=classRecords.filter(r=>r.status==='HADIR').length;
-            const percentage=classRecords.length
-              ? (hadir/classRecords.length)*100
-              : 0;
-
-            return (
-              <tr key={c.id}>
-                <td><b>{c.name}</b></td>
-                <td>{c.coach_name||'—'}</td>
-                <td>{students.filter(s=>s.class_id===c.id&&s.status==='aktif').length}</td>
-                <td>{classRecords.length}</td>
-                <td><b>{percentage.toFixed(1)}%</b></td>
-              </tr>
-            );
+            const percentage=classRecords.length?(hadir/classRecords.length)*100:0;
+            return <tr key={c.id}>
+              <td><b>{c.name}</b></td>
+              <td>{c.coach_name||'—'}</td>
+              <td>{students.filter(s=>s.class_id===c.id&&s.status==='aktif').length}</td>
+              <td>{classRecords.length}</td>
+              <td><b>{percentage.toFixed(1)}%</b></td>
+            </tr>;
           })}
         </tbody>
       </table>
     </div>
-
     {!classes.length&&<Empty text="Belum ada kelas."/>}
   </section>
 
@@ -532,37 +558,25 @@ const reportSessions=sessions.filter(s=>
     <div className="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th>Tanggal Latihan</th>
-            <th>Nama Kelas</th>
-            <th>Total Catatan</th>
-            <th>Hadir</th>
-          </tr>
+          <tr><th>Tanggal Latihan</th><th>Nama Kelas</th><th>Total Catatan</th><th>Hadir</th></tr>
         </thead>
         <tbody>
-          {sessions
-            .slice()
-            .sort((a,b)=>b.training_date.localeCompare(a.training_date))
-            .slice(0,5)
-            .map(s=>{
-              const records=allRecords.filter(r=>r.session_id===s.id);
-
-              return (
-                <tr key={s.id}>
-                  <td>{s.training_date}</td>
-                  <td>{classes.find(c=>c.id===s.class_id)?.name||'—'}</td>
-                  <td>{records.length}</td>
-                  <td>{records.filter(r=>r.status==='HADIR').length}</td>
-                </tr>
-              );
-            })}
+          {sessions.slice().sort((a,b)=>b.training_date.localeCompare(a.training_date)).slice(0,5).map(s=>{
+            const records=allRecords.filter(r=>r.session_id===s.id);
+            return <tr key={s.id}>
+              <td>{s.training_date}</td>
+              <td>{classes.find(c=>c.id===s.class_id)?.name||'—'}</td>
+              <td>{records.length}</td>
+              <td>{records.filter(r=>r.status==='HADIR').length}</td>
+            </tr>;
+          })}
         </tbody>
       </table>
     </div>
-
     {!sessions.length&&<Empty text="Belum ada aktivitas absensi."/>}
   </section>
 </>}
+```
  {page==='Kelas & Siswa'&&<><section className="panel"><div className="panel-head"><div><h3>Manajemen Kelas</h3><p>Satu pelatih dapat menangani beberapa kelas.</p></div></div><div className="inline-form"><input value={newClass} onChange={e=>setNewClass(e.target.value)} placeholder="Nama kelas baru"/><select value={newCoach} onChange={e=>setNewCoach(e.target.value)} disabled={!isManager}><option value="">{isManager?'Pilih pelatih (opsional)':'Pelatih saat ini'}</option>{coaches.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.full_name}</option>)}</select><button className="primary" onClick={addClass} disabled={busy}><Plus size={16}/>Tambah kelas</button></div><div className="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Pelatih</th><th>Jumlah Siswa Aktif</th>{isManager&&<th>Aksi</th>}</tr></thead><tbody>{classes.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.coach_name}</td><td>{students.filter(s=>s.class_id===c.id&&s.status==='aktif').length}</td>{isManager&&<td><button className="text-btn" onClick={()=>setEditClass(c)}><Pencil size={14}/> Edit</button> <button className="text-btn danger" onClick={()=>deleteClass(c)}><Trash2 size={14}/> Hapus</button></td>}</tr>)}</tbody></table></div>{!classes.length&&<Empty text="Belum ada kelas."/>}</section><section className="panel"><div className="panel-head"><div><h3>Manajemen Siswa</h3><p>Tambah, ubah data, pindahkan kelas, atau ubah status siswa.</p></div></div><div className="filters"><label>Pilih kelas<select value={selectedClass} onChange={e=>setSelectedClass(e.target.value)}><option value="">Semua kelas</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Cari nama<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nama siswa"/></label></div><div className="inline-form"><input value={newNo} onChange={e=>setNewNo(e.target.value)} placeholder="Nomor induk (opsional)"/><input value={newStudent} onChange={e=>setNewStudent(e.target.value)} placeholder="Nama lengkap siswa"/><button className="primary" onClick={addStudent} disabled={!selectedClass||busy}><Plus size={16}/>Tambah siswa</button></div><div className="table-wrap"><table><thead><tr><th>No.</th><th>Nomor Induk</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{filteredStudents.map((s,i)=><tr key={s.id}><td>{i+1}</td><td>{s.student_no||'—'}</td><td>{s.full_name}</td><td>{classes.find(c=>c.id===s.class_id)?.name||'Belum ada kelas'}</td><td><span className="tag green">{s.status.toUpperCase()}</span></td><td><button className="text-btn" onClick={()=>setEditStudent(s)}><Pencil size={14}/> Edit</button> <button className="text-btn danger" onClick={()=>deleteStudent(s)}><Trash2 size={14}/> Hapus</button></td></tr>)}</tbody></table></div>{!filteredStudents.length&&<Empty text="Belum ada siswa yang sesuai."/>}</section></>}
  {page==='Manajemen Pelatih'&&isManager&&<section className="panel">
   <div className="panel-head"><div><h3>Manajemen Pelatih</h3><p>Buat akun, ubah nama, dan atur status akses pelatih.</p></div></div>
