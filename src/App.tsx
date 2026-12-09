@@ -241,7 +241,7 @@ const reportSessions=sessions.filter(s=>
     <div>
       <span className="eyebrow">ACADEMY OVERVIEW</span>
       <h1>Selamat datang, {profile.full_name.split(' ')[0]}!</h1>
-      <p>Pusat pemantauan aktivitas dan performa kehadiran AVS Academy.</p>
+    <p>Sistem informasi terintegrasi untuk pengelolaan siswa, pelatih, kelas, dan aktivitas akademi bola voli.</p>
     </div>
     <div className="welcome-icon">
       <Activity size={38}/>
@@ -626,7 +626,7 @@ const reportSessions=sessions.filter(s=>
     <Empty text="Belum ada data performa kehadiran."/>
   )}
 </section><div className="table-wrap"><table><thead><tr><th>Tanggal</th><th>Kelas</th><th>Nama Siswa</th><th>Nomor Induk</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{reportSessions.flatMap(s=>reportRecords.filter(r=>r.session_id===s.id).map(r=>{const st=students.find(x=>x.id===r.student_id);return {...r,day:s.training_date,className:classes.find(c=>c.id===s.class_id)?.name||'—',studentName:st?.full_name||'—',studentNo:st?.student_no||'—'}})).filter(r=>r.studentName.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.day.localeCompare(a.day)).map(r=><tr key={r.id}><td>{r.day}</td><td>{r.className}</td><td>{r.studentName}</td><td>{r.studentNo}</td><td><span className="tag green">{r.status}</span></td><td><button className="text-btn" onClick={()=>{void loadAttendance(r.session_id? sessions.find(s=>s.id===r.session_id)?.class_id||'':'',r.day);setPage('Absensi')}}>Lihat</button></td></tr>)}</tbody></table></div>{!reportRecords.length&&<Empty text="Belum ada data absensi pada filter ini."/>}</section></>}
-<footer>AVS Academy Attendance <span>•</span> Data tersimpan online</footer></main>
+<footer>AVS VAMS <span>•</span> Volleyball Academy Management System</footer></main>
  {editStudent&&<Modal title="Edit Data Siswa" onClose={()=>setEditStudent(null)}><label>Nama lengkap<input value={editStudent.full_name} onChange={e=>setEditStudent({...editStudent,full_name:e.target.value})}/></label><label>Nomor induk<input value={editStudent.student_no||''} onChange={e=>setEditStudent({...editStudent,student_no:e.target.value})}/></label><label>Kelas<select value={editStudent.class_id||''} onChange={e=>setEditStudent({...editStudent,class_id:e.target.value||null})}><option value="">Belum ada kelas</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Status<select value={editStudent.status} onChange={e=>setEditStudent({...editStudent,status:e.target.value as Student['status']})}><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option><option value="keluar">Keluar</option></select></label><button className="primary" onClick={saveStudent}>Simpan perubahan</button></Modal>}
  {editClass&&<Modal title="Edit Kelas" onClose={()=>setEditClass(null)}><label>Nama kelas<input value={editClass.name} onChange={e=>setEditClass({...editClass,name:e.target.value})}/></label><label>Pelatih<select value={editClass.coach_id||''} onChange={e=>setEditClass({...editClass,coach_id:e.target.value||null})}><option value="">Belum ditugaskan</option>{coaches.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.full_name}</option>)}</select></label><button className="primary" onClick={saveClass}>Simpan perubahan</button></Modal>}
  </div>;
