@@ -56,7 +56,7 @@ const [reportPeriod,setReportPeriod]=useState('all');
     if(mae)throw mae;
     setManagers((ma||[]).map((x:any)=>({...x,is_active:x.is_active!==false})) as Coach[]);
    }
- }catch(e:any){setNotice('Gagal memuat data: '+(e.message||'Kesalahan tidak diketahui'))}finally{setBusy(false)}},[]);
+ }catch(e:any){setNotice('Gagal memuat data: '+(e.message||'Kesalahan tidak diketahui'))}finally{setBusy(false)}},[paymentMonth]);
  const loadProfile=useCallback(async(id:string)=>{if(!supabase)return;setBusy(true);const {data,error}=await supabase.from('profiles').select('id,full_name,role,is_active').eq('id',id).single();if(error){setNotice('Gagal membaca profil: '+error.message);setBusy(false);return}if((data as any).is_active===false){await supabase.auth.signOut();setNotice('Akun Anda sedang dinonaktifkan. Hubungi manager akademi.');setBusy(false);return}const p=data as Profile;setProfile(p);await loadData(p);setBusy(false)},[loadData]);
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>{if(data.session)void loadProfile(data.session.user.id)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{if(s)void loadProfile(s.user.id);else{setProfile(null);setClasses([]);setStudents([]);setSessions([]);setRecords([]);setAllRecords([]);setCoaches([]);setManagers([])}});return()=>subscription.unsubscribe()},[loadProfile]);
  async function login(e:React.FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setNotice('');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error){setNotice(error.message);setBusy(false);return}if(data.user)await loadProfile(data.user.id);setBusy(false)}
@@ -182,12 +182,21 @@ const [reportPeriod,setReportPeriod]=useState('all');
    const klass=classes.find(c=>c.id===student.class_id);
    if(!klass){setNotice('Kelas siswa tidak ditemukan.');return}
    setBusy(true);
-   const payload={student_id:student.id,class_id:klass.id,coach_id:profile.id,payment_month:paymentMonth+'-01',status:draft.status,amount,confirmed_by:profile.id,confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
-   const {error}=await supabase.from('student_payments').upsert(payload,{onConflict:'student_id,payment_month'});
-   setBusy(false);
-   if(error){setNotice('Gagal menyimpan pembayaran: '+error.message);return}
-   setNotice(`Pembayaran ${student.full_name} berhasil diperbarui.`);
-   await refresh();
+   setNotice('');
+   const now=new Date().toISOString();
+   const payload={student_id:student.id,class_id:klass.id,coach_id:profile.id,payment_month:paymentMonth+'-01',status:draft.status,amount,confirmed_by:profile.id,confirmed_at:now,updated_at:now};
+   try{
+     const {data,error}=await supabase.from('student_payments').upsert(payload,{onConflict:'student_id,payment_month'}).select('*').single();
+     if(error)throw error;
+     if(!data)throw new Error('Supabase tidak mengembalikan data pembayaran setelah penyimpanan.');
+     setPayments(old=>[...old.filter(p=>p.student_id!==student.id||p.payment_month!==paymentMonth+'-01'),data as StudentPayment]);
+     setPaymentDrafts(old=>({...old,[student.id]:{status:draft.status,amount:draft.status==='lunas'?String(amount):''}}));
+     setNotice(`Pembayaran ${student.full_name} berhasil disimpan.`);
+   }catch(e:any){
+     setNotice('Gagal menyimpan pembayaran: '+(e.message||'Kesalahan tidak diketahui'));
+   }finally{
+     setBusy(false);
+   }
  }
  function paymentFor(studentId:string){return payments.find(p=>p.student_id===studentId)}
  function paymentDraft(student:Student){
