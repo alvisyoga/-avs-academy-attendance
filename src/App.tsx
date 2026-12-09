@@ -231,11 +231,28 @@ const reportSessions=sessions.filter(s=>
 );
  function exportReport(){const rows=[['Tanggal','Kelas','Nama Siswa','Nomor Induk','Status'],...reportSessions.flatMap(s=>{const c=classes.find(x=>x.id===s.class_id);return reportRecords.filter(r=>r.session_id===s.id).map(r=>{const st=students.find(x=>x.id===r.student_id);return [s.training_date,c?.name||'',st?.full_name||'',st?.student_no||'',r.status]})})];download('rekap-kehadiran-avs.csv',rows)}
  if(!configured)return <div className="setup"><div className="setup-card"><div className="brand-mark"><Volleyball/></div><h1>AVS <span>ACADEMY</span></h1><h2>Attendance Management</h2><p>Konfigurasikan URL dan publishable key Supabase pada file .env.</p></div></div>;
- if(!profile)return <div className="login-wrap"><form className="login-card" onSubmit={login}><div className="brand-mark"><Volleyball/></div><div className="eyebrow">VOLLEYBALL ACADEMY</div><h1>AVS <span>VAMS</span></h1>
- <div className="eyebrow">VOLLEYBALL ACADEMY</div>
-<h1>AVS <span>VAMS</span></h1>
-<p>Volleyball Academy Management System</p>
-<p>Volleyball Academy Management System</p><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="primary full" disabled={busy}>{busy?'Memproses...':'Masuk'}</button>{notice&&<small className="notice">{notice}</small>}</form></div>;
+ if(!profile)return <div className="login-wrap">
+<form className="login-card" onSubmit={login}>
+  <div className="brand-mark"><Volleyball/></div>
+  <div className="eyebrow">VOLLEYBALL ACADEMY</div>
+  <h1>AVS <span>VAMS</span></h1>
+  <p>Volleyball Academy Management System</p>
+
+  <label>Email
+    <input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/>
+  </label>
+
+  <label>Password
+    <input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/>
+  </label>
+
+  <button className="primary full" disabled={busy}>
+    {busy?'Memproses...':'Masuk'}
+  </button>
+
+  {notice&&<small className="notice">{notice}</small>}
+</form>
+</div>;
  const nav:any[]=[['Dashboard',LayoutDashboard],['Kelas & Siswa',Users],...(isManager?[['Manajemen Pelatih',UserCog]]:[]),...(isPrimaryManager?[['Manajemen Akun',ShieldCheck]]:[]),['Absensi',ClipboardList],['Rekap Kehadiran',BarChart3]];
  return <div className="app-shell"><aside className={mobileOpen?'sidebar open':'sidebar'}><div className="brand"><div className="brand-mark"><Volleyball/></div><div><b>AVS <span>ACADEMY</span></b><small>ATTENDANCE SYSTEM</small></div><button className="close-nav" onClick={()=>setMobileOpen(false)}><X/></button></div><div className="role-pill"><ShieldCheck size={15}/>{isManager?'MANAGER':'PELATIH'}</div><nav>{nav.map(([n,I]:any)=><button key={n} className={page===n?'nav-item active':'nav-item'} onClick={()=>{setPage(n);setMobileOpen(false)}}><I size={18}/>{n}</button>)}</nav><div className="side-bottom"><div className="user-mini"><div className="avatar">{profile.full_name?.[0]||'A'}</div><div><b>{profile.full_name}</b><small>{profile.role}</small></div></div><button className="nav-item logout" onClick={logout}><LogOut size={18}/>Keluar</button></div></aside>
  <main className="main"><header className="topbar"><button className="hamb" onClick={()=>setMobileOpen(true)}><Menu/></button><div><span className="eyebrow">ACADEMY MANAGEMENT</span><h2>{page}</h2></div><div className="top-actions"><button className="secondary" onClick={refresh} disabled={busy}><RefreshCw size={15}/>Muat ulang</button><div className="top-date"><CalendarDays size={17}/>{new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div></div></header>
