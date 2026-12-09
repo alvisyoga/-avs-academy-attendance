@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, configured, Profile } from './lib';
-import { Activity, Users, CalendarDays, LayoutDashboard, LogOut, Plus, ShieldCheck, Volleyball, ClipboardList, BarChart3, Menu, X, RefreshCw, Pencil, Trash2, Download, Printer, UserCog } from 'lucide-react';
+import { Activity, Users, CalendarDays, LayoutDashboard, LogOut, Plus, ShieldCheck, Volleyball, ClipboardList, BarChart3, Menu, X, RefreshCw, Pencil, Trash2, Download, Printer, UserCog, Wallet, ChevronRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 type Klass={id:string;name:string;coach_id:string|null;coach_name?:string};
 type Student={id:string;student_no:string|null;full_name:string;class_id:string|null;status:'aktif'|'keluar'|'nonaktif'};
 type Session={id:string;class_id:string;training_date:string;created_at:string};
 type RecordRow={id:string;session_id:string;student_id:string;status:'HADIR'|'IZIN'|'SAKIT'|'ALPA';student?:Student};
 type Coach={id:string;full_name:string;role:string;is_active:boolean};
+type StudentPayment={id:string;student_id:string;class_id:string;coach_id:string;payment_month:string;status:'lunas'|'belum_lunas';amount:number;confirmed_by:string|null;confirmed_at:string|null};
 const statusList=['HADIR','IZIN','SAKIT','ALPA'] as const;
 const today=()=>new Date().toLocaleDateString('en-CA');
 const csv=(rows:string[][])=>'\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
@@ -15,6 +16,11 @@ export default function App(){
  const [profile,setProfile]=useState<Profile|null>(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const [page,setPage]=useState('Dashboard'),[classes,setClasses]=useState<Klass[]>([]),[students,setStudents]=useState<Student[]>([]),[sessions,setSessions]=useState<Session[]>([]),[records,setRecords]=useState<RecordRow[]>([]),[allRecords,setAllRecords]=useState<RecordRow[]>([]),[coaches,setCoaches]=useState<Coach[]>([]);
  const [dashboardDate,setDashboardDate]=useState(today());
+  const [paymentMonth,setPaymentMonth]=useState(today().slice(0,7));
+  const [payments,setPayments]=useState<StudentPayment[]>([]);
+  const [financeCoachId,setFinanceCoachId]=useState('');
+  const [financeClassId,setFinanceClassId]=useState('');
+  const [paymentDrafts,setPaymentDrafts]=useState<Record<string,{status:'lunas'|'belum_lunas';amount:string}>>({});
  const [selectedClass,setSelectedClass]=useState(''),[date,setDate]=useState(today()),[search,setSearch]=useState(''),[mobileOpen,setMobileOpen]=useState(false);
  const [newClass,setNewClass]=useState(''),[newStudent,setNewStudent]=useState(''),[newNo,setNewNo]=useState(''),[newCoach,setNewCoach]=useState('');
  const [newCoachName,setNewCoachName]=useState('');
@@ -38,6 +44,10 @@ const [reportPeriod,setReportPeriod]=useState('all');
   let sq=supabase.from('students').select('*').order('full_name');if(p.role==='pelatih')sq=ids.length?sq.in('class_id',ids):sq.eq('id','00000000-0000-0000-0000-000000000000');const {data:s,error:se}=await sq;if(se)throw se;setStudents((s||[]) as Student[]);
   let aq=supabase.from('attendance_sessions').select('*').order('training_date',{ascending:false}).limit(1000);if(p.role==='pelatih')aq=ids.length?aq.in('class_id',ids):aq.eq('id','00000000-0000-0000-0000-000000000000');const {data:a,error:ae}=await aq;if(ae)throw ae;setSessions((a||[]) as Session[]);
   const sessionIds=(a||[]).map(x=>x.id);if(sessionIds.length){const {data:r,error:re}=await supabase.from('attendance_records').select('id,session_id,student_id,status').in('session_id',sessionIds);if(re)throw re;setRecords((r||[]) as RecordRow[]);setAllRecords((r||[]) as RecordRow[])}else{setRecords([]);setAllRecords([])};
+   const monthStart=paymentMonth+'-01';
+   const {data:pay,error:payError}=await supabase.from('student_payments').select('*').eq('payment_month',monthStart);
+   if(payError)throw payError;
+   setPayments((pay||[]) as StudentPayment[]);
   if(p.role==='manager'){
     const {data:co,error:coe}=await supabase.from('profiles').select('id,full_name,role,is_active').eq('role','pelatih').order('full_name');
     if(coe)throw coe;
@@ -164,7 +174,28 @@ const [reportPeriod,setReportPeriod]=useState('all');
  async function loadAttendance(classId:string,day:string){if(!supabase)return;setSelectedClass(classId);setDate(day);const {data:session,error}=await supabase.from('attendance_sessions').select('id').eq('class_id',classId).eq('training_date',day).maybeSingle();if(error){setNotice(error.message);return}if(!session){setRecords([]);return}const {data,error:re}=await supabase.from('attendance_records').select('id,session_id,student_id,status').eq('session_id',session.id);if(re){setNotice(re.message);return}setRecords((data||[]) as RecordRow[])}
  function setStatus(studentId:string,status:RecordRow['status']){setRecords(old=>[...old.filter(r=>r.student_id!==studentId),{id:'',session_id:'',student_id:studentId,status}])}
  async function saveAttendance(){if(!supabase||!selectedClass||!date){setNotice('Pilih kelas dan tanggal latihan.');return}const roster=classStudents;if(!roster.length){setNotice('Belum ada siswa aktif pada kelas ini.');return}setBusy(true);const {data:session,error}=await supabase.from('attendance_sessions').upsert({class_id:selectedClass,training_date:date,created_by:profile!.id},{onConflict:'class_id,training_date'}).select().single();if(error){setNotice('Gagal menyimpan sesi: '+error.message);setBusy(false);return}const payload=roster.map(s=>({session_id:session.id,student_id:s.id,status:records.find(r=>r.student_id===s.id)?.status||'ALPA'}));const {error:err}=await supabase.from('attendance_records').upsert(payload,{onConflict:'session_id,student_id'});setBusy(false);if(err){setNotice('Gagal menyimpan catatan: '+err.message);return}setNotice('Absensi berhasil disimpan.');await refresh();await loadAttendance(selectedClass,date)}
-const reportRange=useMemo(()=>{
+ async function saveStudentPayment(student:Student){
+   if(!supabase||!profile||isManager)return;
+   const draft=paymentDrafts[student.id]||{status:'belum_lunas' as const,amount:''};
+   const amount=draft.status==='lunas'?Number(draft.amount):0;
+   if(draft.status==='lunas'&&(!Number.isFinite(amount)||amount<=0)){setNotice('Masukkan nominal pembayaran lebih dari 0 untuk status Lunas.');return}
+   const klass=classes.find(c=>c.id===student.class_id);
+   if(!klass){setNotice('Kelas siswa tidak ditemukan.');return}
+   setBusy(true);
+   const payload={student_id:student.id,class_id:klass.id,coach_id:profile.id,payment_month:paymentMonth+'-01',status:draft.status,amount,confirmed_by:profile.id,confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   const {error}=await supabase.from('student_payments').upsert(payload,{onConflict:'student_id,payment_month'});
+   setBusy(false);
+   if(error){setNotice('Gagal menyimpan pembayaran: '+error.message);return}
+   setNotice(`Pembayaran ${student.full_name} berhasil diperbarui.`);
+   await refresh();
+ }
+ function paymentFor(studentId:string){return payments.find(p=>p.student_id===studentId)}
+ function paymentDraft(student:Student){
+   const saved=paymentFor(student.id);
+   return paymentDrafts[student.id]||{status:(saved?.status||'belum_lunas') as 'lunas'|'belum_lunas',amount:saved&&saved.amount>0?String(saved.amount):''};
+ }
+ const paymentMonthLabel=new Date(paymentMonth+'-01T00:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ const reportRange=useMemo(()=>{
  const now=new Date();
  const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  const end=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -253,7 +284,7 @@ const reportSessions=sessions.filter(s=>
   {notice&&<small className="notice">{notice}</small>}
 </form>
 </div>;
- const nav:any[]=[['Dashboard',LayoutDashboard],['Kelas & Siswa',Users],...(isManager?[['Manajemen Pelatih',UserCog]]:[]),...(isPrimaryManager?[['Manajemen Akun',ShieldCheck]]:[]),['Absensi',ClipboardList],['Rekap Kehadiran',BarChart3]];
+ const nav:any[]=[['Dashboard',LayoutDashboard],['Kelas & Siswa',Users],...(isManager?[['Manajemen Pelatih',UserCog],['Manajemen Keuangan',Wallet]]:[['Pembayaran Siswa',Wallet]]),...(isPrimaryManager?[['Manajemen Akun',ShieldCheck]]:[]),['Absensi',ClipboardList],['Rekap Kehadiran',BarChart3]];
  return <div className="app-shell"><aside className={mobileOpen?'sidebar open':'sidebar'}><div className="brand"><div className="brand-mark"><Volleyball/></div><div><b>AVS <span>VAMS</span></b><small>VOLLEYBALL ACADEMY MANAGEMENT SYSTEM</small></div><button className="close-nav" onClick={()=>setMobileOpen(false)}><X/></button></div><div className="role-pill"><ShieldCheck size={15}/>{isManager?'MANAGER':'PELATIH'}</div><nav>{nav.map(([n,I]:any)=><button key={n} className={page===n?'nav-item active':'nav-item'} onClick={()=>{setPage(n);setMobileOpen(false)}}><I size={18}/>{n}</button>)}</nav><div className="side-bottom"><div className="user-mini"><div className="avatar">{profile.full_name?.[0]||'A'}</div><div><b>{profile.full_name}</b><small>{profile.role}</small></div></div><button className="nav-item logout" onClick={logout}><LogOut size={18}/>Keluar</button></div></aside>
  <main className="main"><header className="topbar"><button className="hamb" onClick={()=>setMobileOpen(true)}><Menu/></button><div><span className="eyebrow">ACADEMY MANAGEMENT</span><h2>{page}</h2></div><div className="top-actions"><button className="secondary" onClick={refresh} disabled={busy}><RefreshCw size={15}/>Muat ulang</button><div className="top-date"><CalendarDays size={17}/>{new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div></div></header>
  {notice&&<div className="notice-banner" onClick={()=>setNotice('')}>{notice}<b>×</b></div>}
@@ -543,6 +574,23 @@ const reportSessions=sessions.filter(s=>
    <tbody>{managers.map((m,i)=><tr key={m.id}><td>{i+1}</td><td>{m.full_name}</td><td>Manager</td><td><span className={`tag ${m.is_active?'green':'red'}`}>{m.is_active?'AKTIF':'NONAKTIF'}</span></td></tr>)}</tbody>
   </table></div>
   {!managers.length&&<Empty text="Belum ada akun Manager."/>}
+ </section>}
+ {page==='Manajemen Keuangan'&&isManager&&<section className="panel">
+  <div className="panel-head"><div><h3>Manajemen Keuangan Siswa</h3><p>Pantau status pembayaran siswa berdasarkan pelatih, kelas, dan bulan.</p></div><label>Periode pembayaran<input type="month" value={paymentMonth} onChange={e=>{setPaymentMonth(e.target.value);setPaymentDrafts({});setFinanceCoachId('');setFinanceClassId('')}}/></label></div>
+  <div className="attendance-tools"><b>Periode: {paymentMonthLabel}</b><span>{payments.filter(p=>p.status==='lunas').length} lunas • {payments.filter(p=>p.status==='belum_lunas').length} belum lunas</span></div>
+  {!financeCoachId?<><h3 style={{margin:'18px 0 12px'}}>Pilih Pelatih</h3><div className="stat-grid">{coaches.map(c=><button key={c.id} className="stat-card" style={{textAlign:'left',cursor:'pointer'}} onClick={()=>{setFinanceCoachId(c.id);setFinanceClassId('')}}><div className="stat-icon"><UserCog/></div><div><small>Pelatih</small><strong style={{fontSize:16}}>{c.full_name}</strong><small>{classes.filter(k=>k.coach_id===c.id).length} kelas</small></div><ChevronRight/></button>)}</div>{!coaches.length&&<Empty text="Belum ada pelatih terdaftar."/>}</>:
+  <><button className="secondary" onClick={()=>{setFinanceCoachId('');setFinanceClassId('')}}><ArrowLeft size={15}/> Kembali ke daftar pelatih</button><h3 style={{margin:'18px 0 12px'}}>{coaches.find(c=>c.id===financeCoachId)?.full_name||'Pelatih'}</h3>
+   {!financeClassId?<div className="stat-grid">{classes.filter(k=>k.coach_id===financeCoachId).map(c=><button key={c.id} className="stat-card" style={{textAlign:'left',cursor:'pointer'}} onClick={()=>setFinanceClassId(c.id)}><div className="stat-icon"><Users/></div><div><small>Kelas</small><strong style={{fontSize:16}}>{c.name}</strong><small>{students.filter(s=>s.class_id===c.id&&s.status==='aktif').length} siswa aktif</small></div><ChevronRight/></button>)}</div>:
+   <><button className="secondary" onClick={()=>setFinanceClassId('')}><ArrowLeft size={15}/> Kembali ke kelas</button><div className="panel-head" style={{marginTop:16}}><div><h3>{classes.find(c=>c.id===financeClassId)?.name}</h3><p>Status pembayaran siswa untuk {paymentMonthLabel}.</p></div></div>
+    <div className="table-wrap"><table><thead><tr><th>No.</th><th>Nama Siswa</th><th>Status Pembayaran</th><th>Nominal Diterima</th><th>Waktu Konfirmasi</th></tr></thead><tbody>{students.filter(s=>s.class_id===financeClassId&&s.status==='aktif').map((st,i)=>{const pay=paymentFor(st.id);return <tr key={st.id}><td>{i+1}</td><td><b>{st.full_name}</b></td><td>{pay?.status==='lunas'?<span className="tag green">LUNAS</span>:<span className="tag red">BELUM LUNAS</span>}</td><td>{pay?.status==='lunas'?Number(pay.amount).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}):'—'}</td><td>{pay?.confirmed_at?new Date(pay.confirmed_at).toLocaleString('id-ID'):'—'}</td></tr>})}</tbody></table></div>
+    {!students.some(s=>s.class_id===financeClassId&&s.status==='aktif')&&<Empty text="Belum ada siswa aktif pada kelas ini."/>}</>}
+  </>}
+ </section>}
+ {page==='Pembayaran Siswa'&&!isManager&&<section className="panel">
+  <div className="panel-head"><div><h3>Konfirmasi Pembayaran Siswa</h3><p>Pilih kelas, lalu perbarui status dan nominal yang diterima pada bulan pilihan.</p></div><label>Periode pembayaran<input type="month" value={paymentMonth} onChange={e=>{setPaymentMonth(e.target.value);setPaymentDrafts({})}}/></label></div>
+  <div className="attendance-tools"><b>{paymentMonthLabel}</b><span>{payments.filter(p=>p.status==='lunas').length} lunas • {payments.filter(p=>p.status==='belum_lunas').length} belum lunas</span></div>
+  <div className="filters"><label>Kelas<select value={financeClassId} onChange={e=>setFinanceClassId(e.target.value)}><option value="">Pilih kelas</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
+  {financeClassId&&<><div className="table-wrap"><table><thead><tr><th>No.</th><th>Nama Siswa</th><th>Status Pembayaran</th><th>Nominal Diterima (Rp)</th><th>Aksi</th></tr></thead><tbody>{students.filter(s=>s.class_id===financeClassId&&s.status==='aktif').map((st,i)=>{const draft=paymentDraft(st);return <tr key={st.id}><td>{i+1}</td><td><b>{st.full_name}</b></td><td><select value={draft.status} onChange={e=>setPaymentDrafts(old=>({...old,[st.id]:{...draft,status:e.target.value as 'lunas'|'belum_lunas',amount:e.target.value==='belum_lunas'?'':draft.amount}}))}><option value="belum_lunas">Belum Lunas</option><option value="lunas">Lunas</option></select></td><td><input type="number" min="1" step="1000" placeholder="Masukkan nominal" disabled={draft.status!=='lunas'} value={draft.amount} onChange={e=>setPaymentDrafts(old=>({...old,[st.id]:{...draft,amount:e.target.value}}))} style={{maxWidth:160}}/></td><td><button className="primary" disabled={busy} onClick={()=>saveStudentPayment(st)}><CheckCircle2 size={15}/> Simpan</button></td></tr>})}</tbody></table></div>{!students.some(s=>s.class_id===financeClassId&&s.status==='aktif')&&<Empty text="Belum ada siswa aktif pada kelas ini."/>}</>}
  </section>}
  {page==='Absensi'&&<section className="panel"><div className="panel-head"><div><h3>Absensi Harian</h3><p>Pilih kelas dan tanggal latihan, lalu tandai kehadiran siswa.</p></div></div><div className="filters">
   <label>Kelas
